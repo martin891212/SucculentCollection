@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多肉夢想收藏清單</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #f4f7f1; color: #25372c; }
+    main { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    h1 { margin-bottom: 8px; }
+    .intro { color: #617166; margin-top: 0; }
+    .panel, .plant-card {
+      background: white; border: 1px solid #e1e9df; border-radius: 14px;
+      padding: 20px; margin: 18px 0; box-shadow: 0 4px 14px #243b2b0a;
+    }
+    form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    input, select, button {
+      font: inherit; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #cbd8ca;
+    }
+    button { background: #477653; color: white; border: 0; cursor: pointer; }
+    button:hover { background: #355f40; }
+    .wide { grid-column: 1 / -1; }
+    .plant-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .plant-card h3 { margin: 0 0 6px; }
+    .details { color: #617166; font-size: .95rem; margin-top: 4px; }
+    .owned { accent-color: #477653; transform: scale(1.2); }
+    .message { min-height: 1.5em; color: #477653; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .stat-card {
+      background: white;
+      border: 1px solid #e1e9df;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-card strong {
+      display: block;
+      font-size: 1.5rem;
+      margin-top: 6px;
+    }
+    .plant-photo {
+      display: block;
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: #eef3ec;
+    }
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .danger {
+      background: #a43b3b;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .danger:hover { background: #862d2d; }
+    .plant-photo, .preview-box img { cursor: zoom-in; }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(0, 0, 0, .82);
+    }
+    .lightbox.show { display: flex; }
+    .lightbox img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      border-radius: 12px; cursor: zoom-out;
+    }
+    .lightbox-close {
+      position: absolute; top: 16px; right: 16px;
+      width: 40px; height: 40px; padding: 0; border-radius: 50%;
+      background: rgba(255, 255, 255, .9); color: #25372c; font-size: 1.2rem;
+    }
+    .lightbox-close:hover { background: white; }
+    .file-field { display: flex; flex-direction: column; gap: 8px; }
+    .preview-box { display: none; align-items: center; gap: 12px; }
+    .preview-box.show { display: flex; }
+    .preview-box img {
+      width: 96px; height: 96px; object-fit: cover;
+      border-radius: 12px; border: 1px solid #e1e9df;
+    }
+    .secondary { background: #e8eee6; color: #25372c; }
+    .secondary:hover { background: #d8e2d5; }
+    @media (max-width: 600px) {
+      main { margin-top: 24px; }
+      form { grid-template-columns: 1fr; }
+      .wide { grid-column: auto; }
+      .plant-card { align-items: flex-start; }
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>多肉夢想收藏清單</h1>
+    <p class="intro">記下想收藏的品種；入手後勾選「已收藏」。</p>
+    <section class="stats" id="stats"></section>
+    <section class="panel">
+      <h2>新增想收藏的多肉</h2>
+      <form id="plantForm">
+        <input name="chineseName" placeholder="中文名稱，例如：紫麗魯×裹" required>
+
+        <input
+          name="inquiryPrice"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="當初詢價金額">
+
+        <input name="sellerName" placeholder="賣家人名（選填）">
+
+        <input
+          name="sellerUrl"
+          type="url"
+          placeholder="賣家網址（選填，可只填網址）">
+
+        <select name="priority">
+          <option value="高">優先度：高</option>
+          <option value="中" selected>優先度：中</option>
+          <option value="低">優先度：低</option>
+        </select>
+
+        <input name="notes" placeholder="備註">
+
+        <label class="file-field wide">
+          植物照片（JPG、PNG、WebP，最多 5 MB）
+          <input
+            id="imageInput"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp">
+        </label>
+
+        <div class="preview-box wide" id="previewBox">
+          <img id="previewImg" alt="已選擇的照片預覽">
+          <button type="button" class="secondary" id="removeImage">移除照片</button>
+        </div>
+
+        <button class="wide" type="submit">加入收藏清單</button>
+      </form>
+      <p id="message" class="message"></p>
+    </section>
+
+    <section>
+      <h2>我的收藏清單 <span id="count"></span></h2>
+      <select id="filter" aria-label="依收藏狀態篩選">
+        <option value="all">顯示全部</option>
+        <option value="wishlist">只看夢想清單</option>
+        <option value="owned">只看已收藏</option>
+      </select>
+      <div id="plantList">載入中……</div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="關閉預覽">✕</button>
+    <img id="lightboxImg" alt="">
+  </div>
+
+  <script>
+    const list = document.querySelector("#plantList");
+    const message = document.querySelector("#message");
+    const filter = document.querySelector("#filter");
+
+    /* ---------- 點圖片放大預覽 ---------- */
+    const lightbox = document.querySelector("#lightbox");
+    const lightboxImg = document.querySelector("#lightboxImg");
+
+    function openLightbox(src, alt) {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || "";
+      lightbox.classList.add("show");
+      lightbox.setAttribute("aria-hidden", "false");
+    }
+    function closeLightbox() {
+      lightbox.classList.remove("show");
+      lightbox.setAttribute("aria-hidden", "true");
+      lightboxImg.removeAttribute("src");
+    }
+
+    lightbox.addEventListener("click", closeLightbox);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeLightbox();
+    });
+    document.querySelector("#plantList").addEventListener("click", event => {
+      const img = event.target.closest(".plant-photo");
+      if (img) openLightbox(img.src, img.alt);
+    });
+    document.querySelector("#previewImg")?.addEventListener("click", event => {
+      openLightbox(event.target.src, event.target.alt);
+    });
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[char]));
+    }
+
+    /* ---------- 選擇照片：預覽與移除 ---------- */
+    const imageInput = document.querySelector("#imageInput");
+    const previewBox = document.querySelector("#previewBox");
+    const previewImg = document.querySelector("#previewImg");
+    let previewUrl = null;
+
+    function clearPreview() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      previewImg.removeAttribute("src");
+      previewBox.classList.remove("show");
+    }
+
+    imageInput.addEventListener("change", () => {
+      clearPreview();
+      const file = imageInput.files[0];
+      if (!file) return;
+
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        message.textContent = "只能上傳 JPG、PNG 或 WebP 圖片。";
+        imageInput.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        message.textContent = "照片不能超過 5 MB。";
+        imageInput.value = "";
+        return;
+      }
+
+      previewUrl = URL.createObjectURL(file);
+      previewImg.src = previewUrl;
+      previewBox.classList.add("show");
+      message.textContent = "";
+    });
+
+    document.querySelector("#removeImage").addEventListener("click", () => {
+      imageInput.value = "";
+      clearPreview();
+      message.textContent = "已移除選擇的照片。";
+    });
+
+    document.querySelector("#plantForm").addEventListener("reset", clearPreview);
+
+
+    /* 相容不同的後端欄位名稱，並補上開頭的 / */
+    function getImageSrc(plant) {
+      const raw = plant.imageUrl || plant.imagePath || plant.photoUrl
+        || plant.photoPath || plant.image || "";
+      if (!raw) return "";
+      if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
+      return "/" + String(raw).replace(/^\.?\//, "");
+    }
+
+    async function loadPlants() {
+      const response = await fetch("/api/plants");
+      if (!response.ok) throw new Error("讀取植物清單失敗");
+      const plants = await response.json();
+      const ownedCount = plants.filter(plant => plant.isOwned).length;
+      const wishlistCount = plants.length - ownedCount;
+      const totalSpent = plants.reduce(
+        (total, plant) => total + (plant.actualPrice || 0),
+        0
+      );
+
+      document.querySelector("#stats").innerHTML = `
+        <div class="stat-card">夢想清單<strong>${wishlistCount} 種</strong></div>
+        <div class="stat-card">已收藏<strong>${ownedCount} 種</strong></div>
+        <div class="stat-card">實際花費<strong>${totalSpent.toLocaleString("zh-TW")} 元</strong></div>
+      `;
+
+      const visiblePlants = plants.filter(plant => {
+        if (filter.value === "owned") return plant.isOwned;
+        if (filter.value === "wishlist") return !plant.isOwned;
+        return true;
+      });
+
+      document.querySelector("#count").textContent = `（${visiblePlants.length} 種）`;
+
+      if (visiblePlants.length === 0) {
+        list.innerHTML = '<div class="panel">清單還是空的，新增第一株多肉吧。</div>';
+        return;
+      }
+
+      list.innerHTML = visiblePlants.map(plant => `
+        <article class="plant-card">
+          <div>
+            ${getImageSrc(plant)
+              ? `<img class="plant-photo" src="${escapeHtml(getImageSrc(plant))}" alt="${escapeHtml(plant.chineseName)}" onerror="this.style.display='none'">`
+              : ""}
+            <h3>${escapeHtml(plant.chineseName)}</h3>
+            <div class="details">
+              ${escapeHtml(plant.scientificName)}　
+              ${escapeHtml(plant.category)}　
+              詢價：${plant.inquiryPrice != null
+                ? Number(plant.inquiryPrice).toLocaleString("zh-TW") + " 元"
+                : "未填"}　
+              優先度：${escapeHtml(plant.priority)}
+            </div>
+            ${plant.sellerName
+              ? `<div class="details">賣家：${escapeHtml(plant.sellerName)}</div>`
+              : ""}
+            ${plant.sellerUrl && /^https?:\/\//i.test(plant.sellerUrl)
+              ? `<div class="details">網址：<a href="${escapeHtml(plant.sellerUrl)}" target="_blank" rel="noopener noreferrer">開啟賣家頁面</a></div>`
+              : ""}
+            ${plant.notes ? `<div class="details">${escapeHtml(plant.notes)}</div>` : ""}
+          </div>
+          <div class="card-actions">
+            <label>
+              <input class="owned" type="checkbox" data-id="${plant.id}"
+                ${plant.isOwned ? "checked" : ""}>
+              已收藏
+            </label>
+            <button type="button" class="danger delete-plant" data-id="${plant.id}">
+              刪除這株植物
+            </button>
+          </div>
+        </article>
+      `).join("");
+
+      list.querySelectorAll(".owned").forEach(box => {
+        box.addEventListener("change", () => updateOwned(box, plants));
+      });
+
+      list.querySelectorAll(".delete-plant").forEach(button => {
+        button.addEventListener("click", () => deletePlant(button.dataset.id));
+      });
+    }
+
+    async function updateOwned(box, plants) {
+      const plant = plants.find(item => item.id === Number(box.dataset.id));
+      const updated = { ...plant, isOwned: box.checked };
+
+      const response = await fetch(`/api/plants/${plant.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated)
+      });
+
+      if (!response.ok) {
+        box.checked = !box.checked;
+        message.textContent = "更新失敗，請稍後再試。";
+        return;
+      }
+
+      message.textContent = box.checked ? "已標記為收藏！" : "已移回夢想清單。";
+      await loadPlants();
+    }
+
+    async function deletePlant(id) {
+      if (!confirm("確定要刪除這株植物嗎？照片也會一併刪除，無法復原。")) return;
+
+      const response = await fetch(`/api/plants/${id}`, { method: "DELETE" });
+
+      if (!response.ok) {
+        message.textContent = "刪除失敗，請稍後再試。";
+        return;
+      }
+
+      message.textContent = "已刪除這株植物。";
+      await loadPlants();
+    }
+
+    document.querySelector("#plantForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const formData = new FormData(event.target);
+      const photo = formData.get("image");
+
+      if (photo && photo.size > 5 * 1024 * 1024) {
+        message.textContent = "照片不能超過 5 MB。";
+        return;
+      }
+
+      const plant = {
+        chineseName: formData.get("chineseName"),
+        inquiryPrice: formData.get("inquiryPrice")
+          ? Number(formData.get("inquiryPrice"))
+          : null,
+        sellerName: formData.get("sellerName") || null,
+        sellerUrl: formData.get("sellerUrl") || null,
+        priority: formData.get("priority"),
+        notes: formData.get("notes"),
+        isOwned: false
+      };
+
+      const response = await fetch("/api/plants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(plant)
+      });
+
+      if (!response.ok) {
+        message.textContent = "新增植物失敗，請確認資料後再試。";
+        return;
+      }
+
+      const savedPlant = await response.json();
+
+      if (photo && photo.size > 0) {
+        const uploadData = new FormData();
+        uploadData.append("image", photo);
+
+        const uploadResponse = await fetch(`/api/plants/${savedPlant.id}/image`, {
+          method: "POST",
+          body: uploadData
+        });
+
+        if (!uploadResponse.ok) {
+          message.textContent = `植物已新增，但照片上傳失敗：${await uploadResponse.text()}`;
+          await loadPlants();
+          return;
+        }
+      }
+
+      event.target.reset();
+      message.textContent = "植物與照片已新增到夢想收藏清單。";
+      await loadPlants();
+    });
+
+    filter.addEventListener("change", loadPlants);
+    loadPlants().catch(error => {
+      list.textContent = error.message;
+    });
+  </script>
+</body>
+</html>

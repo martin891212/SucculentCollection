@@ -1,0 +1,6 @@
+@SucculentCollection_HostAddress = http://localhost:5000
+
+GET {{SucculentCollection_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
