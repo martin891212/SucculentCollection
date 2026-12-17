@@ -94,6 +94,18 @@
     }
     .secondary { background: #e8eee6; color: #25372c; }
     .secondary:hover { background: #d8e2d5; }
+    .category-add { display: none; gap: 8px; align-items: center; }
+    .category-add.show { display: flex; }
+    .category-add input { flex: 1; }
+    .category-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .category-tab {
+      background: #e8eee6; color: #25372c; border: 1px solid #cbd8ca;
+      border-radius: 999px; padding: 6px 14px; cursor: pointer;
+    }
+    .category-tab:hover { background: #d8e2d5; }
+    .category-tab.active { background: #477653; color: white; border-color: #477653; }
+    .category-tab.active:hover { background: #355f40; }
+    .card-category { padding: 6px 10px; max-width: 100%; }
     @media (max-width: 600px) {
       main { margin-top: 24px; }
       form { grid-template-columns: 1fr; }
@@ -111,6 +123,13 @@
     <section class="panel">
       <h2>新增想收藏的多肉</h2>
       <form id="plantForm">
+        <select name="category" id="categorySelect" class="wide" aria-label="分類"></select>
+        <div class="category-add wide" id="categoryAdd">
+          <input id="categoryNewName" placeholder="輸入新的分類名稱" maxlength="20">
+          <button type="button" id="categoryAddBtn">新增</button>
+          <button type="button" class="secondary" id="categoryCancelBtn">取消</button>
+        </div>
+
         <input name="chineseName" placeholder="中文名稱，例如：紫麗魯×裹" required>
 
         <input
@@ -156,6 +175,7 @@
 
     <section>
       <h2>我的收藏清單 <span id="count"></span></h2>
+      <div class="category-tabs" id="categoryTabs"></div>
       <select id="filter" aria-label="依收藏狀態篩選">
         <option value="all">顯示全部</option>
         <option value="wishlist">只看夢想清單</option>
@@ -252,6 +272,119 @@
 
     document.querySelector("#plantForm").addEventListener("reset", clearPreview);
 
+    /* ---------- 分類下拉選單 ---------- */
+    const categorySelect = document.querySelector("#categorySelect");
+    const categoryAdd = document.querySelector("#categoryAdd");
+    const categoryNewName = document.querySelector("#categoryNewName");
+    const DEFAULT_CATEGORIES = ["玉露", "景天", "兜"];
+    const ADD_VALUE = "__add__";
+    const CATEGORY_KEY = "succulent-categories";
+
+    function loadCustomCategories() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CATEGORY_KEY) || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomCategories(items) {
+      try {
+        localStorage.setItem(CATEGORY_KEY, JSON.stringify(items));
+      } catch {}
+    }
+
+    function renderCategories(selected = "") {
+      const all = [...DEFAULT_CATEGORIES, ...loadCustomCategories()];
+      categorySelect.innerHTML =
+        '<option value="">分類：請選擇</option>' +
+        all.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("") +
+        `<option value="${ADD_VALUE}">＋ 新增分類…</option>`;
+      categorySelect.value = all.includes(selected) ? selected : "";
+    }
+
+    function hideCategoryAdd() {
+      categoryAdd.classList.remove("show");
+      categoryNewName.value = "";
+    }
+
+    function confirmAddCategory() {
+      const name = categoryNewName.value.trim();
+      if (!name) {
+        message.textContent = "請輸入分類名稱。";
+        return;
+      }
+      const custom = loadCustomCategories();
+      if (![...DEFAULT_CATEGORIES, ...custom].includes(name)) {
+        saveCustomCategories([...custom, name]);
+      }
+      renderCategories(name);
+      hideCategoryAdd();
+      message.textContent = `已新增分類「${name}」。`;
+      loadPlants().catch(() => {});
+    }
+
+    categorySelect.addEventListener("change", () => {
+      if (categorySelect.value === ADD_VALUE) {
+        categorySelect.value = "";
+        categoryAdd.classList.add("show");
+        categoryNewName.focus();
+      } else {
+        hideCategoryAdd();
+      }
+    });
+    document.querySelector("#categoryAddBtn").addEventListener("click", confirmAddCategory);
+    document.querySelector("#categoryCancelBtn").addEventListener("click", hideCategoryAdd);
+    categoryNewName.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        confirmAddCategory();
+      }
+    });
+    document.querySelector("#plantForm").addEventListener("reset", hideCategoryAdd);
+    renderCategories();
+
+    /* ---------- 依分類篩選清單 ---------- */
+    const NONE_VALUE = "__none__";
+    let activeCategory = "all";
+
+    function renderCategoryTabs(statusPlants) {
+      const known = [...DEFAULT_CATEGORIES, ...loadCustomCategories()];
+
+      // 資料裡出現過、但選單沒有的分類，補進選單
+      const extra = [];
+      statusPlants.forEach(plant => {
+        if (plant.category && !known.includes(plant.category) && !extra.includes(plant.category)) {
+          extra.push(plant.category);
+        }
+      });
+      if (extra.length) {
+        saveCustomCategories([...loadCustomCategories(), ...extra]);
+        known.push(...extra);
+        renderCategories(categorySelect.value);
+      }
+
+      const noneCount = statusPlants.filter(plant => !plant.category).length;
+      const validValues = ["all", ...known, ...(noneCount ? [NONE_VALUE] : [])];
+      if (!validValues.includes(activeCategory)) activeCategory = "all";
+
+      const tab = (value, label, count) =>
+        `<button type="button" class="category-tab ${activeCategory === value ? "active" : ""}" data-category="${escapeHtml(value)}">${escapeHtml(label)}（${count}）</button>`;
+
+      document.querySelector("#categoryTabs").innerHTML =
+        tab("all", "全部", statusPlants.length) +
+        known.map(name => tab(name, name, statusPlants.filter(plant => plant.category === name).length)).join("") +
+        (noneCount ? tab(NONE_VALUE, "未分類", noneCount) : "");
+    }
+
+    document.querySelector("#categoryTabs").addEventListener("click", event => {
+      const button = event.target.closest(".category-tab");
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      loadPlants().catch(error => { list.textContent = error.message; });
+    });
+
 
     /* 相容不同的後端欄位名稱，並補上開頭的 / */
     function getImageSrc(plant) {
@@ -279,16 +412,26 @@
         <div class="stat-card">實際花費<strong>${totalSpent.toLocaleString("zh-TW")} 元</strong></div>
       `;
 
-      const visiblePlants = plants.filter(plant => {
+      const statusPlants = plants.filter(plant => {
         if (filter.value === "owned") return plant.isOwned;
         if (filter.value === "wishlist") return !plant.isOwned;
         return true;
       });
 
+      renderCategoryTabs(statusPlants);
+
+      const visiblePlants = statusPlants.filter(plant => {
+        if (activeCategory === "all") return true;
+        if (activeCategory === NONE_VALUE) return !plant.category;
+        return plant.category === activeCategory;
+      });
+
       document.querySelector("#count").textContent = `（${visiblePlants.length} 種）`;
 
       if (visiblePlants.length === 0) {
-        list.innerHTML = '<div class="panel">清單還是空的，新增第一株多肉吧。</div>';
+        list.innerHTML = activeCategory === "all"
+          ? '<div class="panel">清單還是空的，新增第一株多肉吧。</div>'
+          : '<div class="panel">這個分類還沒有多肉。</div>';
         return;
       }
 
@@ -300,8 +443,7 @@
               : ""}
             <h3>${escapeHtml(plant.chineseName)}</h3>
             <div class="details">
-              ${escapeHtml(plant.scientificName)}　
-              ${escapeHtml(plant.category)}　
+              ${plant.scientificName ? escapeHtml(plant.scientificName) + "　" : ""}
               詢價：${plant.inquiryPrice != null
                 ? Number(plant.inquiryPrice).toLocaleString("zh-TW") + " 元"
                 : "未填"}　
@@ -316,6 +458,9 @@
             ${plant.notes ? `<div class="details">${escapeHtml(plant.notes)}</div>` : ""}
           </div>
           <div class="card-actions">
+            <select class="card-category" data-id="${plant.id}" aria-label="變更分類">
+              ${categoryOptions(plant.category)}
+            </select>
             <label>
               <input class="owned" type="checkbox" data-id="${plant.id}"
                 ${plant.isOwned ? "checked" : ""}>
@@ -327,6 +472,10 @@
           </div>
         </article>
       `).join("");
+
+      list.querySelectorAll(".card-category").forEach(select => {
+        select.addEventListener("change", () => updateCategory(select, plants));
+      });
 
       list.querySelectorAll(".owned").forEach(box => {
         box.addEventListener("change", () => updateOwned(box, plants));
@@ -357,6 +506,47 @@
       await loadPlants();
     }
 
+    function categoryOptions(selected) {
+      const all = [...DEFAULT_CATEGORIES, ...loadCustomCategories()];
+      return '<option value="">未分類</option>' +
+        all.map(name => `<option value="${escapeHtml(name)}" ${name === selected ? "selected" : ""}>${escapeHtml(name)}</option>`).join("") +
+        `<option value="${ADD_VALUE}">＋ 新增分類…</option>`;
+    }
+
+    async function updateCategory(select, plants) {
+      const plant = plants.find(item => item.id === Number(select.dataset.id));
+      let category = select.value;
+
+      if (category === ADD_VALUE) {
+        const name = (prompt("輸入新的分類名稱") || "").trim();
+        if (!name) {
+          select.value = plant.category || "";
+          return;
+        }
+        const custom = loadCustomCategories();
+        if (![...DEFAULT_CATEGORIES, ...custom].includes(name)) {
+          saveCustomCategories([...custom, name]);
+        }
+        renderCategories(categorySelect.value);
+        category = name;
+      }
+
+      const response = await fetch(`/api/plants/${plant.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...plant, category: category || null })
+      });
+
+      if (!response.ok) {
+        select.value = plant.category || "";
+        message.textContent = "更新分類失敗，請稍後再試。";
+        return;
+      }
+
+      message.textContent = category ? `已移到「${category}」分類。` : "已改為未分類。";
+      await loadPlants();
+    }
+
     async function deletePlant(id) {
       if (!confirm("確定要刪除這株植物嗎？照片也會一併刪除，無法復原。")) return;
 
@@ -384,6 +574,7 @@
 
       const plant = {
         chineseName: formData.get("chineseName"),
+        category: formData.get("category") || null,
         inquiryPrice: formData.get("inquiryPrice")
           ? Number(formData.get("inquiryPrice"))
           : null,
