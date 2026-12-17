@@ -69,6 +69,9 @@ public PlantsController(AppDbContext db, IWebHostEnvironment environment)
         plant.Category = updatedPlant.Category;
         plant.IsOwned = updatedPlant.IsOwned;
         plant.Priority = updatedPlant.Priority;
+        plant.InquiryPrice = updatedPlant.InquiryPrice;   // 新增
+        plant.SellerName = updatedPlant.SellerName;       // 新增
+        plant.SellerUrl = updatedPlant.SellerUrl;         // 新增
         plant.EstimatedPrice = updatedPlant.EstimatedPrice;
         plant.ActualPrice = updatedPlant.ActualPrice;
         plant.PurchaseDate = updatedPlant.PurchaseDate;
