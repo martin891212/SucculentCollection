@@ -316,12 +316,6 @@
       let high = 0;
       let missing = 0;
       plants.filter(plant => plant.isOwned).forEach(plant => {
-        const actual = Number(plant.actualPrice) || 0;
-        if (actual > 0) {
-          low += actual;
-          high += actual;
-          return;
-        }
         const range = priceRange(plant);
         if (!range) {
           missing += 1;
@@ -932,7 +926,7 @@
         sellerUrl: sellerUrl || null,
         priority: field(".edit-priority").value,
         notes: field(".edit-notes").value.trim(),
-        category: field(".edit-category").value || null,
+        category: field(".edit-category").value || "",
         isOwned: field(".edit-owned").checked
       };
 
@@ -1008,7 +1002,7 @@
 
       const plant = {
         chineseName: formData.get("chineseName"),
-        category: formData.get("category") || null,
+        category: formData.get("category") || "",
         inquiryPrice: price.low,
         ...(price.high ? { estimatedPrice: price.high } : {}),
         sellerName: formData.get("sellerName") || null,

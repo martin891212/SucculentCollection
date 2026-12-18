@@ -65,7 +65,6 @@ public PlantsController(AppDbContext db, IWebHostEnvironment environment)
         }
 
         plant.ChineseName = updatedPlant.ChineseName;
-        plant.ScientificName = updatedPlant.ScientificName;
         plant.Category = updatedPlant.Category;
         plant.IsOwned = updatedPlant.IsOwned;
         plant.Priority = updatedPlant.Priority;
@@ -73,8 +72,6 @@ public PlantsController(AppDbContext db, IWebHostEnvironment environment)
         plant.SellerName = updatedPlant.SellerName;       // 新增
         plant.SellerUrl = updatedPlant.SellerUrl;         // 新增
         plant.EstimatedPrice = updatedPlant.EstimatedPrice;
-        plant.ActualPrice = updatedPlant.ActualPrice;
-        plant.PurchaseDate = updatedPlant.PurchaseDate;
         plant.Notes = updatedPlant.Notes;
 
         await _db.SaveChangesAsync();

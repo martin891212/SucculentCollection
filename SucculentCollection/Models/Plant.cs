@@ -13,9 +13,6 @@ public class Plant
     [Required]
     public string ChineseName { get; set; } = "";
 
-    // 學名
-    public string ScientificName { get; set; } = "";
-
     // 植物分類
     public string Category { get; set; } = "";
 
@@ -27,13 +24,7 @@ public class Plant
 
     // 預計購買價格
     public decimal EstimatedPrice { get; set; }
-
-    // 實際購入價格
-    public decimal? ActualPrice { get; set; }
-
-    // 購買日期
-    public DateTime? PurchaseDate { get; set; }
-
+    
     // 備註
     public string? Notes { get; set; }
     public string? ImagePath { get; set; }

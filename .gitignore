@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+*.db
+**/wwwroot/uploads/*
+**/wwwroot/uploads/* >> .gitignore*/wwwroot/uploads/.gitkeep
